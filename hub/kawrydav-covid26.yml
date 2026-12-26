@@ -1,7 +1,7 @@
 team_name: "David Kawrykow"
 team_abbr: "kawrydav"
 model_name: "Average of ridge regression and quantile trees"
-model_abbr: "wavetrees"
+model_abbr: "covid26"
 model_version: "1.0"
 model_contributors: [
   {

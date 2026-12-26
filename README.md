@@ -1,7 +1,7 @@
 # COVID forecasts from locale-specific models
 
 Weekly forecasts of COVID-19 hospital admissions for the [CDC COVID-19 Forecast Hub](https://github.com/CDCgov/covid19-forecast-hub):
-every state, DC, Puerto Rico and the US, for the current week and the next three, as 23 quantiles. Model name: `kawrydav-wavetrees`.
+every state, DC, Puerto Rico and the US, for the current week and the next three, as 23 quantiles. Model name: `kawrydav-covid26`.
 It grew out of the flu models in [flusight-locale-models](https://github.com/kawrydav/flusight-locale-models).
 
 **Status:** new. First forecast planned for the reference date 2026-12-26.

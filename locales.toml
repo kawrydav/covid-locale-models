@@ -1,8 +1,8 @@
 # Which model forecasts which locale. This is the file to edit when refining a state.
 
 [submission]
-team = "kawrydav"          # the names used in the CDC hub: model-output/kawrydav-wavetrees
-model = "wavetrees"
+team = "kawrydav"          # the names used in the CDC hub: model-output/kawrydav-covid26
+model = "covid26"
 fork = "kawrydav/covid19-forecast-hub"   # pull requests to the hub come from this fork; hub/<team>-<model>.yml is the metadata
 
 # --- Moved deadlines ---

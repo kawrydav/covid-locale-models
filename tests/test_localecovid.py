@@ -87,7 +87,7 @@ def test_submission_format():
 def test_metadata_matches_the_config():
     path, content = hub_pr.metadata(CONFIG)
     text = content.decode()
-    assert path == "model-metadata/kawrydav-wavetrees.yml" and 'team_abbr: "kawrydav"' in text and 'model_abbr: "wavetrees"' in text
+    assert path == "model-metadata/kawrydav-covid26.yml" and 'team_abbr: "kawrydav"' in text and 'model_abbr: "covid26"' in text
 
 
 def test_download_retries_temporary_errors_but_not_missing_files(monkeypatch):
@@ -145,5 +145,5 @@ def test_weekly_job_waits_saves_once_and_sends_once_before_the_moved_deadline(tm
     hub_pr.submit(config, gh, at(12, 23), folder=tmp_path)   # 11:30 PM Monday: too late
     assert not gh.prs
     hub_pr.submit(config, gh, at(12, 16), folder=tmp_path); hub_pr.submit(config, gh, at(12, 17), folder=tmp_path)
-    assert [p["title"] for p in gh.prs] == ["kawrydav-wavetrees 2026-01-10"]
-    assert {f for _, f in gh.files} == {f"model-output/kawrydav-wavetrees/{saved.name}", "model-metadata/kawrydav-wavetrees.yml"}
+    assert [p["title"] for p in gh.prs] == ["kawrydav-covid26 2026-01-10"]
+    assert {f for _, f in gh.files} == {f"model-output/kawrydav-covid26/{saved.name}", "model-metadata/kawrydav-covid26.yml"}
