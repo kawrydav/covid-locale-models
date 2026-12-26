@@ -1,0 +1,149 @@
+import io
+import urllib.error
+from datetime import date, datetime
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from localecovid import data, hub_pr, wave, weekly
+from localecovid.clues import CLUES, Context
+from localecovid.data import ADMISSIONS, ER, History
+from localecovid.locales import CODES
+from localecovid.models.ridge_growth import ridge
+from localecovid.scoring import LEVELS, wis
+from localecovid.submission import build, build_model, correction, current_round, load_config
+
+REF = pd.Timestamp("2026-01-10")
+CONFIG = load_config()
+STATES = {"NY": "36", "CA": "06", "PA": "42", "OH": "39"}
+SMALL = {**CONFIG, "locales": {**{k: False for k in CODES if k not in STATES}, "US": "own_past"}}
+
+
+def fake_history(after=1.0):
+    """Two and a half years of made-up data, released weekly. `after` scales everything released past the test deadline."""
+    n, rng, rows = 130, np.random.default_rng(0), []
+    weeks = pd.date_range("2023-10-07", periods=n, freq="7D")
+    curves = {loc: 200 + 180 * np.cos(2 * np.pi * (np.arange(n) - 14 - k) / 26) + rng.normal(0, 8, n) for k, loc in enumerate(STATES.values())}
+    curves["US"] = 10 * sum(curves.values())
+    for i in range(110, n):
+        as_of = weeks[i] + pd.Timedelta(days=4)
+        k = after if as_of > REF - pd.Timedelta(days=3) else 1.0
+        for loc, x in curves.items():
+            for target, scale in ((ADMISSIONS, 1), (ER, 1e-4 if loc != "US" else 2.5e-6)):
+                rows.append(pd.DataFrame({"as_of": as_of, "target": target, "target_end_date": weeks[:i + 1], "location": loc,
+                                          "observation": np.maximum(x[:i + 1], 1) * scale * k}))
+    return History(pd.concat(rows))
+
+
+HISTORY = fake_history()
+
+
+def test_ridge_and_score_match_hand_calculations():
+    X = np.c_[np.zeros(3), [10., 20, -10]]
+    assert ridge(X, np.array([6., 9, -4]), np.ones(3), 100.0)[1] == pytest.approx(280 / 700)
+    assert wis(np.full(23, 900.), 900.) == 0 and wis(np.full(23, 900.), 1000.) == pytest.approx(100)
+
+
+@pytest.mark.parametrize("recipe,loc", [("own_past", "US"), ("shared_start", "36"), ("quantile_trees", "36")])
+def test_later_data_cannot_change_a_forecast(recipe, loc):
+    model = build_model(CONFIG, recipe)
+    a, b = (model.forecast(h.snapshot(REF, correction(CONFIG)), loc, (0, 3)) for h in (HISTORY, fake_history(after=3.0)))
+    assert np.isfinite(a).all() and np.array_equal(a, b)
+
+
+@pytest.mark.parametrize("name", CLUES)
+def test_clues_do_not_look_ahead(name):
+    if name == "er_level":   # compared with the average gap over all known weeks: the same shift for every week, by design
+        return
+    s = HISTORY.snapshot(REF)
+    full = CLUES[name](Context.build(s, "36"))
+    s.admissions, s.er = s.admissions.iloc[:-10], s.er.iloc[:-10]
+    for x, y in zip(full, CLUES[name](Context.build(s, "36"))):
+        assert np.allclose(x[:-10], y, equal_nan=True)
+
+
+def test_wave_clues_do_not_look_ahead_and_match_hand_calculation():
+    s = HISTORY.snapshot(REF).admissions["36"]
+    assert np.array_equal(wave.table(s)[:90], wave.table(s.iloc[:90]), equal_nan=True)
+    t = wave.table(pd.Series([100.] * 10 + [200.] + [100.] * 49 + [10.] * 3 + [20., 40, 80]))[-1]
+    assert t[0] == 3 and t[2] == pytest.approx(np.log(81 / 11))     # the low is the third week at 10; three weeks later it is 80
+    assert 65 - t[3] in (10, 11, 12)   # the 200 of week 10 is in the 3-week averages of weeks 10 to 12, which tie
+
+
+def test_average_is_halfway_between_its_parts():
+    s = HISTORY.snapshot(REF)
+    a, b, m = (build_model(CONFIG, r).forecast(s, "36", (1,)) for r in ("shared_start", "quantile_trees", "half_and_half"))
+    assert np.allclose(m, (a + b) / 2)
+
+
+def test_submission_format():
+    t = build(SMALL, HISTORY.snapshot(REF))
+    assert list(t.columns) == ["reference_date", "target", "horizon", "location", "target_end_date", "output_type", "output_type_id", "value"]
+    assert len(t) == 5 * 4 * 23 and set(t["target"]) == {"wk inc covid hosp"} and t["value"].dtype == "int64"
+    assert (t.groupby(["location", "horizon"])["output_type_id"].apply(list).map(lambda x: x == list(LEVELS))).all()
+
+
+def test_metadata_matches_the_config():
+    path, content = hub_pr.metadata(CONFIG)
+    text = content.decode()
+    assert path == "model-metadata/kawrydav-wavetrees.yml" and 'team_abbr: "kawrydav"' in text and 'model_abbr: "wavetrees"' in text
+
+
+def test_download_retries_temporary_errors_but_not_missing_files(monkeypatch):
+    calls = []
+
+    def fake(url, timeout):
+        calls.append(url)
+        if len(calls) < 3:
+            raise urllib.error.HTTPError(url, 503, "busy", {}, None)
+        return io.BytesIO(b"data")
+    monkeypatch.setattr(data.urllib.request, "urlopen", fake); monkeypatch.setattr(data.time, "sleep", lambda s: None)
+    assert data.fetch("x") == b"data" and len(calls) == 3
+
+
+class FakeGitHub:
+    """Just enough of the GitHub API for hub_pr."""
+    def __init__(self):
+        self.prs, self.files, self.branches = [], {}, set()
+
+    def call(self, method, path, body=None):
+        import base64
+        if "/git/ref/heads/" in path:
+            name = path.split("/git/ref/heads/")[1]
+            return (200, {"object": {"sha": "abc"}}) if name == "main" or name in self.branches else (404, None)
+        if path.endswith("/git/refs"):
+            self.branches.add(body["ref"].split("heads/")[1]); return 201, {}
+        if "/contents/" in path and method == "GET":
+            f, ref = path.split("/contents/")[1].split("?ref=")
+            got = self.files.get((ref, f))
+            return (404, None) if got is None else (200, {"content": base64.b64encode(got).decode(), "sha": "s"})
+        if "/contents/" in path:
+            self.files[(body["branch"], path.split("/contents/")[1])] = base64.b64decode(body["content"]); return 201, {}
+        if "/pulls?" in path:
+            return 200, [p for p in self.prs if f"head={p['head']}&" in path]
+        if path.endswith("/pulls"):
+            assert path == "/repos/CDCgov/covid19-forecast-hub/pulls"
+            self.prs.append({**body, "state": "open", "html_url": "url"}); return 201, self.prs[-1]
+        return 200, {}
+
+
+def test_weekly_job_waits_saves_once_and_sends_once_before_the_moved_deadline(tmp_path):
+    config = {**SMALL, "deadlines": {"2026-01-10": date(2026, 1, 12)}}
+    h = fake_history()
+    late_er = h.er.pop(pd.Timestamp("2026-01-07"))   # admissions out Wednesday, ER visits only on Monday
+    at = lambda day, hour: datetime(2026, 1, day, hour, 30, tzinfo=weekly.EASTERN)
+    assert current_round(config, at(11, 12)) == date(2026, 1, 10) and current_round({}, at(11, 12)) == date(2026, 1, 17)
+    assert weekly.run(config, h, at(7, 21), tmp_path) == 0 and not list(tmp_path.iterdir())
+    assert weekly.run(config, h, at(12, 21), tmp_path) == 1   # deadline day, 9:30 PM, still no data: alarm
+    h.er[pd.Timestamp("2026-01-12")] = late_er
+    assert weekly.run(config, h, at(12, 15), tmp_path) == 0
+    saved, = tmp_path.iterdir()
+    before = saved.read_bytes()
+    assert weekly.run(config, h, at(12, 16), tmp_path) == 0 and saved.read_bytes() == before
+    gh = FakeGitHub()
+    hub_pr.submit(config, gh, at(12, 23), folder=tmp_path)   # 11:30 PM Monday: too late
+    assert not gh.prs
+    hub_pr.submit(config, gh, at(12, 16), folder=tmp_path); hub_pr.submit(config, gh, at(12, 17), folder=tmp_path)
+    assert [p["title"] for p in gh.prs] == ["kawrydav-wavetrees 2026-01-10"]
+    assert {f for _, f in gh.files} == {f"model-output/kawrydav-wavetrees/{saved.name}", "model-metadata/kawrydav-wavetrees.yml"}

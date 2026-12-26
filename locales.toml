@@ -1,0 +1,49 @@
+# Which model forecasts which locale. This is the file to edit when refining a state.
+
+[submission]
+team = "kawrydav"          # the names used in the CDC hub: model-output/kawrydav-wavetrees
+model = "wavetrees"
+fork = "kawrydav/covid19-forecast-hub"   # pull requests to the hub come from this fork; hub/<team>-<model>.yml is the metadata
+
+# --- Moved deadlines ---
+# Forecasts are due at 11 PM Eastern on the Wednesday before the reference date, unless the hub moves it (holidays).
+# Reference date = the new deadline day. Also add runs on those days to .github/workflows/weekly.yml.
+[deadlines]
+"2026-12-26" = 2026-12-28
+"2027-01-02" = 2027-01-04
+
+# --- The newest week ---
+# The CDC's first number for a week is usually revised up later. Estimate its final value before forecasting (see corrections.py).
+[correction]
+newest_week = true
+cutoff = 3.0
+min_weeks = 20
+summer_weight = 1.0     # COVID has summer waves, so summer weeks count fully
+
+# --- Recipes: a model plus its settings ---
+# The locale's own past only.
+[recipes.own_past]
+model = "ridge_growth"
+clues = ["admissions_growth", "admissions_level", "national_growth", "national_er_growth", "er_growth", "er_vs_admissions", "er_level"]
+
+# The same clues, but each state starts from weights learned on all states together, and adjusts them to its own past.
+[recipes.shared_start]
+model = "shared_start"
+clues = ["admissions_growth", "admissions_level", "national_growth", "national_er_growth", "er_growth", "er_vs_admissions", "er_level"]
+pull = 300.0    # how strongly a state is held to the shared weights: near 0 = on its own, very high = same as all others
+
+# Trees that predict each of the 23 quantiles directly, trained on all states together. They also see the wave clues (wave.py).
+[recipes.quantile_trees]
+model = "quantile_trees"
+clues = ["admissions_growth", "admissions_level", "national_growth", "national_er_growth", "er_growth", "er_vs_admissions", "er_level"]
+wave = true
+
+[recipes.half_and_half]
+model = "average"
+average_of = ["shared_start", "quantile_trees"]
+
+[default]
+recipe = "half_and_half"
+
+[locales]
+US = "own_past"    # the national total does not behave like one more state
