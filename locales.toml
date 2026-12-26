@@ -19,6 +19,9 @@ newest_week = true
 cutoff = 3.0
 min_weeks = 20
 summer_weight = 1.0     # COVID has summer waves, so summer weeks count fully
+# A state's newest number below this share of the expected one (such as 1 after 126) is a reporting failure and is replaced by the expected one.
+# On the releases of Nov 2024 - Dec 2026 it flagged 19 numbers; the final value of all 19 was at least 1.5 times the first.
+bad_below = 0.35
 
 # --- Recipes: a model plus its settings ---
 # The locale's own past only.

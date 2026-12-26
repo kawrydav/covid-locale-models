@@ -21,6 +21,9 @@ class NewestWeek:
     min_weeks: int = 20         # a state needs at least this many to use its own revision
     cutoff: float = 2.0         # ... and its average must differ from the all-state one by this many standard errors
     summer_weight: float = 0.3  # June-August weeks count this much
+    bad_below: float = 0.0      # a newest week below this share of the expected number (see failures) is a reporting failure (0: never)
+    er_above: float = 0.7       # ... unless the ER share itself fell below this share of the week before
+    min_expected: float = 20.0  # ... and only where at least this many admissions were expected
 
     def table(self, first: pd.DataFrame, released: pd.DataFrame, now: pd.DataFrame, deadline) -> pd.DataFrame:
         """first: first published value of each week (rows) and location (columns); released: when it was published;
@@ -40,6 +43,22 @@ class NewestWeek:
         own = (w.sum() >= self.min_weeks) & ((mean - overall).abs() >= self.cutoff * se)
         return pd.DataFrame({"revision": np.where(own, mean, overall), "source": np.where(own, "own", "all states"),
                              "own_average": mean, "weeks": w.sum()}).fillna({"revision": overall})
+
+    def failures(self, now: pd.DataFrame, er: pd.DataFrame) -> pd.Series:
+        """States whose newest number is implausibly low, such as 1 after 126, with a stand-in for it: the lower of last week's number
+        and the median of the four weeks before the newest, moved by the median state's growth this week. A drop that most states
+        share is therefore not a failure (week ending 2026-03-28: a third of the states fell by half or more, and it was real)."""
+        states = [c for c in now.columns if c != "US"]
+        x = now[states]
+        if self.bad_below <= 0 or len(x) < 5:
+            return pd.Series(dtype=float)
+        last, before = x.iloc[-1], x.iloc[-2]
+        expected = np.minimum(before, x.iloc[-5:-1].median())
+        growth = np.nanmedian((np.log1p(last) - np.log1p(before))[before >= self.min_expected]) if (before >= self.min_expected).any() else 0.0
+        share = er.reindex(index=x.index[-2:], columns=states)
+        steady = ~(share.iloc[-1] / share.iloc[-2] <= self.er_above)   # no ER data: judged on admissions alone
+        bad = (expected >= self.min_expected) & ((last + 1) / (expected + 1) < self.bad_below * np.exp(min(growth, 0))) & steady
+        return np.expm1(np.log1p(expected[bad]) + growth)
 
     def apply(self, now: pd.DataFrame, table: pd.DataFrame) -> pd.DataFrame:
         out = now.copy()

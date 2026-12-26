@@ -10,7 +10,8 @@ It grew out of the flu models in [flusight-locale-models](https://github.com/kaw
 
 1. **Data.** The hub's own data file: weekly admissions (NHSN) and the share of ER visits that are for COVID (NSSP), with every past release.
 2. **The newest week.** The first number for a week is usually revised up later, so it is first raised by the typical past revision
-   (`corrections.py`).
+   (`corrections.py`). A number that is implausibly low for one state alone, such as 1 after 126, is a reporting failure and is replaced by the
+   number expected from the weeks before.
 3. **Two models** predict how much admissions will grow (on the log scale), from recent growth and level of admissions and ER visits and from
    national growth:
    - **`shared_start`**: a ridge regression that learns weights from all states together; each state then moves away from them only as far as

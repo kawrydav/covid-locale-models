@@ -8,6 +8,7 @@ import pytest
 
 from localecovid import data, hub_pr, wave, weekly
 from localecovid.clues import CLUES, Context
+from localecovid.corrections import NewestWeek
 from localecovid.data import ADMISSIONS, ER, History
 from localecovid.locales import CODES
 from localecovid.models.ridge_growth import ridge
@@ -69,6 +70,22 @@ def test_wave_clues_do_not_look_ahead_and_match_hand_calculation():
     t = wave.table(pd.Series([100.] * 10 + [200.] + [100.] * 49 + [10.] * 3 + [20., 40, 80]))[-1]
     assert t[0] == 3 and t[2] == pytest.approx(np.log(81 / 11))     # the low is the third week at 10; three weeks later it is 80
     assert 65 - t[3] in (10, 11, 12)   # the 200 of week 10 is in the 3-week averages of weeks 10 to 12, which tie
+
+
+def test_only_a_lone_implausible_drop_is_replaced():
+    weeks = pd.date_range("2025-10-04", periods=8, freq="7D")
+    now = pd.DataFrame({c: [100.] * 8 for c in ("36", "06", "42", "39")} | {"50": [6.] * 8, "US": [406.] * 8}, index=weeks)
+    er = pd.DataFrame(.01, index=weeks, columns=["36", "06", "42", "39"])
+    fails = lambda **k: NewestWeek(**({"bad_below": .35} | k)).failures(now, er)
+    assert fails().empty
+    now.loc[weeks[-1], ["36", "50"]] = 1.
+    assert fails().round(6).to_dict() == {"36": 100.}      # not the small state, where 1 instead of 6 can be chance
+    assert fails(bad_below=0).empty
+    er.loc[weeks[-1], "36"] = .005
+    assert fails().empty                                    # ER visits halved too: the drop is real
+    er.loc[weeks[-1], "36"] = .01
+    now.loc[weeks[-1], ["36", "06", "42", "39"]] = [30., 32, 34, 36]
+    assert fails().empty                                    # every state fell: real
 
 
 def test_average_is_halfway_between_its_parts():

@@ -54,6 +54,7 @@ class Snapshot:
     er: pd.DataFrame               # share of ER visits that are for COVID
     er_as_published: bool          # False: no old release exists, so later-corrected ER values were used
     cache: dict = field(default_factory=dict, repr=False, compare=False)   # results that several locales' models share
+    failed: list = field(default_factory=list)   # locations whose newest number was replaced as a reporting failure
     revisions: pd.DataFrame | None = None   # if the newest week was corrected: how, per location (see corrections.py)
 
     @property
@@ -117,8 +118,12 @@ class History:
         if correction is None:
             return Snapshot(ref, adm, er, bool(recent))
         first, released = self.first_releases()
+        failed = correction.failures(adm, er)
+        if len(failed):
+            adm = adm.copy()
+            adm.loc[adm.index[-1], failed.index] = failed
         table = correction.table(first, released, adm, deadline)
-        return Snapshot(ref, correction.apply(adm, table), er, bool(recent), revisions=table)
+        return Snapshot(ref, correction.apply(adm, table), er, bool(recent), revisions=table, failed=list(failed.index))
 
 
 def log_counts(x):
