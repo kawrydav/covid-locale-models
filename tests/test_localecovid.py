@@ -1,6 +1,7 @@
 import io
 import urllib.error
 from datetime import date, datetime
+from statistics import NormalDist
 
 import numpy as np
 import pandas as pd
@@ -12,8 +13,8 @@ from localecovid.corrections import NewestWeek
 from localecovid.data import ADMISSIONS, ER, History
 from localecovid.locales import CODES
 from localecovid.models.ridge_growth import ridge
-from localecovid.scoring import LEVELS, wis
-from localecovid.submission import build, build_model, correction, current_round, load_config
+from localecovid.scoring import LEVELS, QUICK_LEVELS, fill_levels, wis
+from localecovid.submission import build, build_model, correction, current_round, load_config, locale_models
 
 REF = pd.Timestamp("2026-01-10")
 CONFIG = load_config()
@@ -170,3 +171,25 @@ def test_weekly_job_waits_saves_once_and_sends_once_before_the_moved_deadline(tm
     hub_pr.submit(config, gh, at(12, 16), folder=tmp_path); hub_pr.submit(config, gh, at(12, 17), folder=tmp_path)
     assert [p["title"] for p in gh.prs] == ["kawrydav-covid26 2026-01-10"]
     assert {f for _, f in gh.files} == {f"model-output/kawrydav-covid26/{saved.name}", "model-metadata/kawrydav-covid26.yml"}
+
+
+def test_filling_in_levels_keeps_the_trained_ones_and_the_order():
+    q = np.array([[0., 1, 5, 6, 9, 30, 31], [2.] * 7])
+    full = fill_levels(q)
+    assert full.shape == (2, 23) and np.allclose(full[:, np.isin(LEVELS, QUICK_LEVELS)], q) and (np.diff(full, axis=1) >= -1e-12).all()
+    z = np.array([NormalDist().inv_cdf(float(a)) for a in LEVELS])
+    assert np.allclose(fill_levels(z[np.isin(LEVELS, QUICK_LEVELS)]), z)   # a normal distribution comes back exactly
+
+
+def test_quick_quantile_trees_agree_with_the_full_ones_on_the_shared_middle(monkeypatch):
+    monkeypatch.setattr(np, "sort", np.asarray)   # unsorted, the levels trained in both modes are the same models
+    s = HISTORY.snapshot(REF)
+    full, quick = (build_model(CONFIG, {"recipe": "quantile_trees", "quick": k}).forecast(s, "36", (1,))[0] for k in (False, True))
+    assert np.allclose(full[LEVELS == .5], quick[LEVELS == .5])
+
+
+def test_nothing_submitted_uses_quick_mode():
+    def parts(m):
+        return [m] + [p for x in getattr(m, "models", []) for p in parts(x)]
+    models = [p for m in locale_models(CONFIG).values() for p in parts(m)]
+    assert any(hasattr(p, "quick") for p in models) and not any(getattr(p, "quick", False) for p in models)

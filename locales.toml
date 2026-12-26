@@ -38,6 +38,7 @@ pull = 300.0    # how strongly a state is held to the shared weights: near 0 = o
 
 # Trees that predict each of the 23 quantiles directly, trained on all states together. They also see the wave clues (wave.py) and
 # the holiday clues (holiday.py).
+# For quick tests: { recipe = "quantile_trees", quick = true } trains 7 of the 23 levels and fills in the rest. Not for submissions.
 [recipes.quantile_trees]
 model = "quantile_trees"
 clues = ["admissions_growth", "admissions_level", "national_growth", "national_er_growth", "er_growth", "er_vs_admissions", "er_level"]

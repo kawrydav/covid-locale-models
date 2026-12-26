@@ -18,7 +18,8 @@ It grew out of the flu models in [flusight-locale-models](https://github.com/kaw
      its own past supports. Its range comes from its past misses.
    - **`quantile_trees`**: decision trees (LightGBM), one set per quantile, trained on all states together. They also see where the state is in
      its current wave (`wave.py`): weeks since the rise began, admissions so far, how fast it started, and weeks since the last peak; and
-     whether it is around Thanksgiving, Christmas or New Year (`holiday.py`).
+     whether it is around Thanksgiving, Christmas or New Year (`holiday.py`). For trying out ideas there is a quick mode (`quick = true`):
+     7 quantiles are trained and the other 16 filled in, with nearly the same score (within 0.2%). Submissions always train all 23.
 4. **The average** of the two, quantile by quantile, is the forecast. The US total uses a regression on its own past.
 
 Unlike the flu model there is no time of year and no weather: COVID waves do not keep to a season, and weather did not help.
