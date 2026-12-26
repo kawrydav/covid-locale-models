@@ -1,8 +1,11 @@
 name: Hub metadata
 
-# Opens (or updates) the pull request that registers the model's metadata with the CDC hub. Started by hand ("Run workflow").
+# Opens (or updates) the pull request that registers the model's metadata with the CDC hub, whenever hub/ (or this file) changes.
 # Weekly forecast pull requests also carry the metadata until the hub has merged it.
 on:
+  push:
+    branches: [main]
+    paths: ["hub/**", ".github/workflows/hub-metadata.yml"]
   workflow_dispatch:
 
 jobs:
