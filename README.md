@@ -17,7 +17,8 @@ It grew out of the flu models in [flusight-locale-models](https://github.com/kaw
    - **`shared_start`**: a ridge regression that learns weights from all states together; each state then moves away from them only as far as
      its own past supports. Its range comes from its past misses.
    - **`quantile_trees`**: decision trees (LightGBM), one set per quantile, trained on all states together. They also see where the state is in
-     its current wave (`wave.py`): weeks since the rise began, admissions so far, how fast it started, and weeks since the last peak.
+     its current wave (`wave.py`): weeks since the rise began, admissions so far, how fast it started, and weeks since the last peak; and
+     whether it is around Thanksgiving, Christmas or New Year (`holiday.py`).
 4. **The average** of the two, quantile by quantile, is the forecast. The US total uses a regression on its own past.
 
 Unlike the flu model there is no time of year and no weather: COVID waves do not keep to a season, and weather did not help.
@@ -25,7 +26,7 @@ Unlike the flu model there is no time of year and no weather: COVID waves do not
 ## How good it is
 
 Backtest using the data as released at each deadline, December 20, 2025 to December 19, 2026. Error (weighted interval score) relative to the hub's
-baseline, lower is better: **0.547** on the log scale and **0.681** on patient counts (hub ensemble: 0.539 and 0.648).
+baseline, lower is better: **0.544** on the log scale and **0.670** on patient counts (hub ensemble: 0.540 and 0.648).
 
 Expect live results to be worse: this is a backtest, and some choices were made after looking at that year. Known weak spots: the ranges are too
 narrow (the middle 50% range held the outcome 39% of the time), and forecasts tend to follow a turn about a week late.
@@ -35,7 +36,7 @@ narrow (the middle 50% range held the outcome 39% of the time), and forecasts te
 | File | What it does |
 |---|---|
 | `locales.toml` | Which model forecasts which locale, and the settings |
-| `localecovid/clues.py`, `wave.py` | The inputs the models can use |
+| `localecovid/clues.py`, `wave.py`, `holiday.py` | The inputs the models can use |
 | `localecovid/models/` | The models |
 | `localecovid/data.py` | Downloads the hub's data, and works out what was known at each past deadline |
 | `localecovid/weekly.py`, `hub_pr.py` | The weekly job, and the pull request to the hub |

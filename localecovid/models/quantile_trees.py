@@ -1,6 +1,6 @@
 """Quantile trees: LightGBM trees that predict each of the 23 quantiles directly, trained on all states together.
 Forecast = latest week + each level's prediction, sorted so levels never cross. Besides the clues, the trees can see where the
-state is in its current wave (wave.py)."""
+state is in its current wave (wave.py) and whether it is holiday time (holiday.py)."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -8,7 +8,7 @@ from dataclasses import dataclass
 import lightgbm as lgb
 import numpy as np
 
-from .. import wave
+from .. import holiday, wave
 from ..data import Snapshot
 from ..locales import CODES
 from ..scoring import LEVELS
@@ -22,15 +22,17 @@ ROUNDS = 120
 
 @dataclass
 class QuantileTrees(RidgeGrowth):
-    wave: bool = True   # also give the trees the wave clues
+    wave: bool = True      # also give the trees the wave clues
+    holiday: bool = True   # and the holiday clues
 
     def features(self, snap: Snapshot, location: str, weeks, X: np.ndarray) -> np.ndarray:
-        """What the trees see: the clues without the column of ones, and the wave clues (these may be missing)."""
-        return np.c_[X[:, 1:], wave.clues(snap, location, weeks)] if self.wave else X[:, 1:]
+        """What the trees see: the clues without the column of ones, the wave clues (these may be missing) and the holiday clues."""
+        parts = [X[:, 1:]] + ([wave.clues(snap, location, weeks)] if self.wave else []) + ([holiday.clues(weeks)] if self.holiday else [])
+        return np.concatenate(parts, axis=1)
 
     def train(self, snap: Snapshot, step: int):
         """23 models for `step` weeks ahead, trained on every state's past weeks known at this deadline. Worked out once per deadline."""
-        key = ("qtrees", tuple(self.clues), self.summer_weight, self.min_weeks, self.wave, step)
+        key = ("qtrees", tuple(self.clues), self.summer_weight, self.min_weeks, self.wave, self.holiday, step)
         if key not in snap.cache:
             F, y, w = [], [], []
             for name, location in CODES.items():

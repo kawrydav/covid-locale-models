@@ -36,11 +36,13 @@ model = "shared_start"
 clues = ["admissions_growth", "admissions_level", "national_growth", "national_er_growth", "er_growth", "er_vs_admissions", "er_level"]
 pull = 300.0    # how strongly a state is held to the shared weights: near 0 = on its own, very high = same as all others
 
-# Trees that predict each of the 23 quantiles directly, trained on all states together. They also see the wave clues (wave.py).
+# Trees that predict each of the 23 quantiles directly, trained on all states together. They also see the wave clues (wave.py) and
+# the holiday clues (holiday.py).
 [recipes.quantile_trees]
 model = "quantile_trees"
 clues = ["admissions_growth", "admissions_level", "national_growth", "national_er_growth", "er_growth", "er_vs_admissions", "er_level"]
 wave = true
+holiday = true
 
 [recipes.half_and_half]
 model = "average"

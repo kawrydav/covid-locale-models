@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from localecovid import data, hub_pr, wave, weekly
+from localecovid import data, holiday, hub_pr, wave, weekly
 from localecovid.clues import CLUES, Context
 from localecovid.corrections import NewestWeek
 from localecovid.data import ADMISSIONS, ER, History
@@ -70,6 +70,12 @@ def test_wave_clues_do_not_look_ahead_and_match_hand_calculation():
     t = wave.table(pd.Series([100.] * 10 + [200.] + [100.] * 49 + [10.] * 3 + [20., 40, 80]))[-1]
     assert t[0] == 3 and t[2] == pytest.approx(np.log(81 / 11))     # the low is the third week at 10; three weeks later it is 80
     assert 65 - t[3] in (10, 11, 12)   # the 200 of week 10 is in the 3-week averages of weeks 10 to 12, which tie
+
+
+def test_holiday_clues_are_silent_outside_the_holidays():
+    assert holiday.clues(pd.to_datetime(["2025-10-25", "2026-01-24", "2026-07-04"])).tolist() == [[0, 0]] * 3
+    assert holiday.clues(pd.to_datetime(["2025-11-29", "2025-12-27", "2026-01-03"])).tolist() == [[1, 5], [5, 0], [6, 0]]
+    assert holiday.thanksgiving(2026) == pd.Timestamp("2026-11-28")
 
 
 def test_only_a_lone_implausible_drop_is_replaced():
