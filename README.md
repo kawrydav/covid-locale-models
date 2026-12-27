@@ -10,7 +10,8 @@ It grew out of the flu models in [flusight-locale-models](https://github.com/kaw
 
 1. **Data.** The hub's own data file: weekly admissions (NHSN) and the share of ER visits that are for COVID (NSSP), with every past release.
 2. **The newest week.** The first number for a week is usually revised up later, because some hospitals report late. The CDC publishes how
-   many have reported, so each state's number is multiplied by usual hospitals / hospitals reporting, and the US number is raised by as
+   many have reported and how many beds they have, so each state's number is multiplied by usual beds / beds reporting (or the same with the
+   number of hospitals, where beds are not known), and the US number is raised by as
    much as all the states' together (`hospitals.py`; past counts in `hospitals-reporting.csv`, from the copies of CDC's public domain NHSN
    data kept by Carnegie Mellon's Delphi group). Without those counts, the typical past revision is used (`corrections.py`). A number that is implausibly low for one state alone, such as 1 after 126, is a reporting failure and is replaced by the
    number expected from the weeks before.

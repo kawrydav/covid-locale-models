@@ -16,8 +16,8 @@ fork = "kawrydav/covid19-forecast-hub"   # pull requests to the hub come from th
 # The CDC's first number for a week is usually revised up later. Estimate its final value before forecasting (see corrections.py).
 [correction]
 newest_week = true
-# Added 2026-12-27: raise the number by the share of hospitals that have not reported yet (hospitals.py). Typical miss of the newest number
-# 0.110 -> 0.097 (log) in the states, 0.042 -> 0.026 for the US, latest releases of Dec 2024 - Aug 2026. Without counts: the typical revision.
+# Added 2026-12-27: raise the number by the share of beds in hospitals that have not reported yet (hospitals.py). Typical COVID miss (log) on
+# first published numbers, 102 weeks Dec 2024 - Nov 2026, counting hospitals -> beds: states 0.075 -> 0.059, US 0.036 -> 0.018. Without either: the typical revision.
 by_hospitals = true
 cutoff = 3.0
 min_weeks = 20
