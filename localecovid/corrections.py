@@ -24,6 +24,7 @@ class NewestWeek:
     min_weeks: int = 20         # a state needs at least this many to use its own revision
     cutoff: float = 2.0         # ... and its average must differ from the all-state one by this many standard errors
     summer_weight: float = 0.3  # June-August weeks count this much
+    second_week: bool = False   # the same for the week before the newest (needs by_hospitals)
     by_hospitals: bool = False  # use the hospitals reporting and their beds, where known
     bad_below: float = 0.0      # a newest week below this share of the expected number (see failures) is a reporting failure (0: never)
     er_above: float = 0.7       # ... unless the ER share itself fell below this share of the week before
@@ -79,6 +80,18 @@ class NewestWeek:
         if "US" in out.index and len(known) >= 0.8 * len(states) and last[states].sum() > 0:
             up = np.expm1(np.log1p(last[states]) + out.loc[states, "revision"]).sum() / last[states].sum()
             out.loc["US", "revision"], out.loc["US", "source"] = np.log1p(last["US"] * up) - np.log1p(last["US"]), "hospitals"
+        return out
+
+    def raise_second_week(self, now: pd.DataFrame, factor: pd.Series) -> pd.DataFrame:
+        """The week before the newest, raised for the hospitals still missing. Without counts it stays as published."""
+        if not (self.by_hospitals and self.second_week) or len(now) < 2:
+            return now
+        out, week, x = now.copy(), now.index[-2], now.iloc[-2]
+        states = [c for c in now.columns if c != "US" and np.isfinite(x[c])]
+        known = [c for c in states if c in factor.index]
+        out.loc[week, known] = x[known] * factor[known]
+        if "US" in out and known and len(known) >= 0.8 * len(states) and x[states].sum() > 0:
+            out.loc[week, "US"] = x["US"] * out.loc[week, states].sum() / x[states].sum()
         return out
 
     def apply(self, now: pd.DataFrame, table: pd.DataFrame) -> pd.DataFrame:

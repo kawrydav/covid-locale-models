@@ -127,11 +127,12 @@ class History:
         if correction is None:
             return Snapshot(ref, adm, er, bool(recent))
         first, released = self.first_releases()
-        published = adm.iloc[-1]
+        published, before = adm.iloc[-1], adm.iloc[-2]
         failed = correction.failures(adm, er)
         if len(failed):
             adm = adm.copy()
             adm.loc[adm.index[-1], failed.index] = failed
+        adm = correction.raise_second_week(adm, hospitals.factors(self.hospitals, before, weeks_old=1))
         table = correction.table(first, released, adm, deadline)
         table = correction.use_hospitals(adm, table, hospitals.factors(self.hospitals, published), skip=failed.index)
         return Snapshot(ref, correction.apply(adm, table), er, bool(recent), revisions=table, failed=list(failed.index))
