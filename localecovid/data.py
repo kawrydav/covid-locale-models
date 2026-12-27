@@ -10,6 +10,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from . import hospitals
+
 DATA = Path(__file__).resolve().parents[1] / "data"
 HUB = "https://raw.githubusercontent.com/CDCgov/covid19-forecast-hub/main/"
 ADMISSIONS, ER = "wk inc covid hosp", "wk inc covid prop ed visits"
@@ -43,6 +45,11 @@ def update(folder: Path = DATA) -> Path:
     tmp.write_bytes(content)
     pd.read_parquet(tmp, columns=["as_of"])  # fails here, before replacing the old file, if the download is broken
     tmp.replace(path)
+    try:
+        hospitals.update(folder)
+    except Exception as e:   # the newest week is then corrected by the typical past revision
+        (folder / hospitals.LIVE).unlink(missing_ok=True)
+        print(f"WARNING: hospital counts download failed: {e}")
     return path
 
 
@@ -64,8 +71,10 @@ class Snapshot:
 
 class History:
     """All releases of the hub's data, with a lookup by forecast date."""
+    hospitals: pd.DataFrame | None = None   # hospitals reporting, see hospitals.py
 
-    def __init__(self, table: pd.DataFrame):
+    def __init__(self, table: pd.DataFrame, hospitals_reporting: pd.DataFrame | None = None):
+        self.hospitals = hospitals_reporting
         t = table.assign(week=pd.to_datetime(table["target_end_date"]), as_of=pd.to_datetime(table["as_of"]))
         self.admissions, self.er = self._releases(t, ADMISSIONS), self._releases(t, ER)
 
@@ -74,7 +83,7 @@ class History:
         path = folder / "time-series.parquet"
         if not path.exists():
             raise SystemExit("No data yet. Run: python -m localecovid update")
-        return cls(pd.read_parquet(path))
+        return cls(pd.read_parquet(path), hospitals.load(folder))
 
     @staticmethod
     def _releases(t: pd.DataFrame, target: str) -> dict[pd.Timestamp, pd.DataFrame]:
@@ -118,11 +127,13 @@ class History:
         if correction is None:
             return Snapshot(ref, adm, er, bool(recent))
         first, released = self.first_releases()
+        published = adm.iloc[-1]
         failed = correction.failures(adm, er)
         if len(failed):
             adm = adm.copy()
             adm.loc[adm.index[-1], failed.index] = failed
         table = correction.table(first, released, adm, deadline)
+        table = correction.use_hospitals(adm, table, hospitals.factors(self.hospitals, published), skip=failed.index)
         return Snapshot(ref, correction.apply(adm, table), er, bool(recent), revisions=table, failed=list(failed.index))
 
 
