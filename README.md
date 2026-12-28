@@ -1,6 +1,6 @@
 # COVID forecasts from locale-specific models
 
-Weekly forecasts of COVID-19 hospital admissions for the [CDC COVID-19 Forecast Hub](https://github.com/CDCgov/covid19-forecast-hub):
+Weekly forecasts of COVID-19 hospital admissions, and of the share of ER visits that are for COVID, for the [CDC COVID-19 Forecast Hub](https://github.com/CDCgov/covid19-forecast-hub):
 every state, DC, Puerto Rico and the US, for the current week and the next three, as 23 quantiles. Model name: `kawrydav-covid26`.
 It grew out of the flu models in [flusight-locale-models](https://github.com/kawrydav/flusight-locale-models).
 
@@ -25,6 +25,8 @@ It grew out of the flu models in [flusight-locale-models](https://github.com/kaw
      whether it is around Thanksgiving, Christmas or New Year (`holiday.py`). For trying out ideas there is a quick mode (`quick = true`):
      7 quantiles are trained and the other 16 filled in, with nearly the same score (within 0.2%). Submissions always train all 23.
 4. **The average** of the two, quantile by quantile, is the forecast. The US total uses a regression on its own past.
+5. **ER visits** (`er_share.py`, since December 28, 2026; optional for the hub): the same kind of average, a shared ridge regression and quantile
+   trees, predicts the growth of the ER share from its own past alone, with ranges 1.3 times as wide. States without a newest ER number are left out.
 
 Unlike the flu model there is no time of year and no weather: COVID waves do not keep to a season, and weather did not help.
 
@@ -32,6 +34,8 @@ Unlike the flu model there is no time of year and no weather: COVID waves do not
 
 Backtest using the data as released at each deadline, December 20, 2025 to December 19, 2026. Error (weighted interval score) relative to the hub's
 baseline, lower is better: **0.544** on the log scale and **0.670** on patient counts (hub ensemble: 0.540 and 0.648).
+
+ER visit share, same period: **0.43** (log) and **0.65** (hub ensemble: 0.39 and 0.58), ranges close to right (50% range held 50%).
 
 Expect live results to be worse: this is a backtest, and some choices were made after looking at that year. Known weak spots: the ranges are too
 narrow (the middle 50% range held the outcome 39% of the time), and forecasts tend to follow a turn about a week late.

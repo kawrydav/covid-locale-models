@@ -62,3 +62,10 @@ recipe = "half_and_half"
 
 [locales]
 US = "own_past"    # the national total does not behave like one more state
+
+# --- ER visit shares, the hub's optional second target (er_share.py); remove this section to stop sending them ---
+[er_share]
+seasonal = false
+summer_weight = 1.0
+# Ranges 1.3 times as wide, chosen on Oct 2024 - Dec 2025 and checked on Dec 2025 - Dec 2026: error 0.981, the 50% range held 50% (39% without).
+widen = [1.3, 1.3, 1.3, 1.3]

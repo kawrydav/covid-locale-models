@@ -10,7 +10,8 @@ import numpy as np
 import pandas as pd
 
 from .corrections import NewestWeek
-from .data import ADMISSIONS, WEEK, Snapshot
+from .data import ADMISSIONS, ER, WEEK, Snapshot
+from .er_share import ErShare
 from .locales import CODES
 from .models import MODELS
 from .scoring import LEVELS
@@ -74,26 +75,35 @@ def locale_models(config: dict) -> dict:
     return {k: build_model(config, v) for k, v in chosen.items() if v is not False}
 
 
-def rows(snap: Snapshot, name: str, q: np.ndarray, horizons) -> pd.DataFrame:
+def rows(snap: Snapshot, location: str, q: np.ndarray, horizons, target: str = ADMISSIONS) -> pd.DataFrame:
     return pd.concat([pd.DataFrame({
-        "reference_date": snap.reference_date.date(), "target": ADMISSIONS, "horizon": h, "location": CODES[name],
+        "reference_date": snap.reference_date.date(), "target": target, "horizon": h, "location": location,
         "target_end_date": (snap.reference_date + h * WEEK).date(), "output_type": "quantile", "output_type_id": LEVELS,
-        "value": np.round(row)}) for h, row in zip(horizons, q)], ignore_index=True)
+        "value": np.round(row, 0 if target == ADMISSIONS else 6)}) for h, row in zip(horizons, q)], ignore_index=True)
 
 
 def build(config: dict, snap: Snapshot, horizons=(0, 1, 2, 3)) -> pd.DataFrame:
-    """Every locale's admissions forecast, as the hub's submission table."""
+    """Every locale's admissions forecast, and with [er_share] the ER visit shares, as the hub's submission table."""
     parts = []
     for name, model in locale_models(config).items():
         try:
-            parts.append(rows(snap, name, model.forecast(snap, CODES[name], horizons), horizons))
+            parts.append(rows(snap, CODES[name], model.forecast(snap, CODES[name], horizons), horizons))
         except ValueError as e:  # one state's data problem must not stop the others
             print(f"WARNING: {name} left out of the submission: {e}")
     if not parts:
         raise ValueError("No locale could be forecast")
     table = pd.concat(parts, ignore_index=True)
     check(table)
-    return table.astype({"value": "int64"})
+    table = table.astype({"value": "int64"})
+    if "er_share" not in config:
+        return table
+    try:   # a problem with this optional part must not stop the admissions forecast
+        shares = pd.concat([rows(snap, k, q, horizons, ER) for k, q in ErShare(**config["er_share"]).forecast(snap, horizons).items()], ignore_index=True)
+        check(shares)
+    except Exception as e:
+        print(f"WARNING: no ER visit forecast: {e}")
+        return table
+    return pd.concat([table.astype({"value": object}), shares.astype({"value": object})], ignore_index=True)   # keeps 95 as 95, not 95.0
 
 
 def check(t: pd.DataFrame) -> None:
