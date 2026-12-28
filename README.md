@@ -13,7 +13,8 @@ It grew out of the flu models in [flusight-locale-models](https://github.com/kaw
    many have reported and how many beds they have, so each state's number is multiplied by usual beds / beds reporting (or the same with the
    number of hospitals, where beds are not known), also for the week before, and the US number is raised by as
    much as all the states' together (`hospitals.py`; past counts in `hospitals-reporting.csv`, from the copies of CDC's public domain NHSN
-   data kept by Carnegie Mellon's Delphi group). Without those counts, the typical past revision is used (`corrections.py`). A number that is implausibly low for one state alone, such as 1 after 126, is a reporting failure and is replaced by the
+   data kept by Carnegie Mellon's Delphi group). Without those counts, the typical past revision is used (`corrections.py`). The newest ER visit shares are raised by their
+   typical past revision too (`er_revisions.py`), as no counts exist for them. A number that is implausibly low for one state alone, such as 1 after 126, is a reporting failure and is replaced by the
    number expected from the weeks before.
 3. **Two models** predict how much admissions will grow (on the log scale), from recent growth and level of admissions and ER visits and from
    national growth:
