@@ -28,6 +28,10 @@ It grew out of the flu models in [flusight-locale-models](https://github.com/kaw
 5. **ER visits** (`er_share.py`, since December 28, 2026; optional for the hub): the same kind of average, a shared ridge regression and quantile
    trees, predicts the growth of the ER share from its own past alone, with ranges 1.3 times as wide. States without a newest ER number are left out.
 
+- **Neural network** (`network.py`, since December 29, 2026): half of the forecast, for admissions and ER visits; the models above are the
+  other half. A small network that first learns from all three viruses' admissions or ER visits (and flu seasons since 2010) and then from COVID-19 alone. Error against
+  the models without it, past year (every second week, log scale): states -7%, US -14%; ER visits -11% and -18%. If PyTorch or the other viruses' data is missing, the forecast is made without it and the job reports it.
+
 Unlike the flu model there is no time of year and no weather: COVID waves do not keep to a season, and weather did not help.
 
 ## How good it is

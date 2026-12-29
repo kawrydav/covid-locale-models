@@ -69,3 +69,13 @@ seasonal = false
 summer_weight = 1.0
 # Ranges 1.3 times as wide, chosen on Oct 2024 - Dec 2025 and checked on Dec 2025 - Dec 2026: error 0.981, the 50% range held 50% (39% without).
 widen = [1.3, 1.3, 1.3, 1.3]
+
+# --- Neural network that also learns from the other viruses (network.py): its share of each forecast, the rest as before ---
+# Backtest Dec 2024 - Dec 2025, where the shares were chosen | past year to Dec 19, 2026 (every second week, log scale), error vs without it:
+# states 0.934 | 0.929, US 0.856 | 0.857.
+[network]
+adm_states = 0.5
+adm_us = 0.5
+# ER visit shares: states 0.959 | 0.892, US 0.872 | 0.821 (choosing on 10 rounds only: past releases start in summer 2025)
+er_states = 0.5
+er_us = 0.5
