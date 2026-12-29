@@ -34,6 +34,12 @@ It grew out of the flu models in [flusight-locale-models](https://github.com/kaw
 
 Unlike the flu model there is no time of year and no weather: COVID waves do not keep to a season, and weather did not help.
 
+## No ready-made forecasting models
+
+We decided on December 29, 2026 not to use pretrained, general-purpose forecasting models such as Amazon's Chronos. Anyone can run those as they
+are. These forecasts are meant to come from our own choice and combination of data, clues, corrections and models, all trained here on data about
+respiratory viruses. Standard building blocks such as regression, LightGBM and PyTorch are used, but nothing that arrives already trained.
+
 ## How good it is
 
 Backtest using the data as released at each deadline, December 20, 2025 to December 19, 2026. Error (weighted interval score) relative to the hub's
