@@ -1,0 +1,119 @@
+{
+ "forecast": "2026-12-26-kawrydav-covid26.csv",
+ "forecast_fingerprint": "0646d5a2ddb3e1147d1e2bf2e0dcff780bc72332e523437ea9150db07304bc8d",
+ "made": "2026-12-29 01:18 UTC (saved to the repo)",
+ "filled_in_afterwards": "2026-12-29, from the git history; forecasts made later have full records. ",
+ "parts": [
+  {
+   "part": "everything",
+   "commit": "5382bead54aab2f29141e838fd4f899ef0a99fe3",
+   "made_on": "own computer"
+  }
+ ],
+ "software": {
+  "python": "3.12.10",
+  "system": "Windows AMD64",
+  "numpy": "2.5.5",
+  "pandas": "3.1.2",
+  "pyarrow": "27.0.0",
+  "scipy": "1.18.1",
+  "lightgbm": "4.7.0",
+  "torch": "2.16.0+cpu"
+ },
+ "inputs": {
+  "hospitals-live.csv": "5d4a7583847f64044d392237eabf71c8588782fc9b3bf3a7280cbd588869d7d8",
+  "other-viruses.parquet": "f1192b3b60f5a6363676e1a01e87dd79d7f2afd4dd826b40ba1a8a3533e3a3e8",
+  "time-series.parquet": "0078e38a0bf0a5c3028e3df46d2b79816260ab8f55bb4441ce7f0e375f23eaf7"
+ },
+ "settings": {
+  "submission": {
+   "team": "kawrydav",
+   "model": "covid26",
+   "fork": "kawrydav/covid19-forecast-hub"
+  },
+  "deadlines": {
+   "2026-12-26": "2026-12-28",
+   "2027-01-02": "2027-01-04"
+  },
+  "correction": {
+   "newest_week": true,
+   "by_hospitals": true,
+   "er_visits": true,
+   "second_week": true,
+   "cutoff": 3.0,
+   "min_weeks": 20,
+   "summer_weight": 1.0,
+   "bad_below": 0.25
+  },
+  "recipes": {
+   "own_past": {
+    "model": "ridge_growth",
+    "clues": [
+     "admissions_growth",
+     "admissions_level",
+     "national_growth",
+     "national_er_growth",
+     "er_growth",
+     "er_vs_admissions",
+     "er_level"
+    ]
+   },
+   "shared_start": {
+    "model": "shared_start",
+    "clues": [
+     "admissions_growth",
+     "admissions_level",
+     "national_growth",
+     "national_er_growth",
+     "er_growth",
+     "er_vs_admissions",
+     "er_level"
+    ],
+    "pull": 300.0
+   },
+   "quantile_trees": {
+    "model": "quantile_trees",
+    "clues": [
+     "admissions_growth",
+     "admissions_level",
+     "national_growth",
+     "national_er_growth",
+     "er_growth",
+     "er_vs_admissions",
+     "er_level"
+    ],
+    "wave": true,
+    "holiday": true
+   },
+   "half_and_half": {
+    "model": "average",
+    "average_of": [
+     "shared_start",
+     "quantile_trees"
+    ]
+   }
+  },
+  "default": {
+   "recipe": "half_and_half"
+  },
+  "locales": {
+   "US": "own_past"
+  },
+  "er_share": {
+   "seasonal": false,
+   "summer_weight": 1.0,
+   "widen": [
+    1.3,
+    1.3,
+    1.3,
+    1.3
+   ]
+  },
+  "network": {
+   "adm_states": 0.5,
+   "adm_us": 0.5,
+   "er_states": 0.5,
+   "er_us": 0.5
+  }
+ }
+}
