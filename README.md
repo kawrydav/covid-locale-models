@@ -67,6 +67,7 @@ Needs Python 3.11 or newer.
     pip install -e ".[dev]"
     python -m localecovid update       # download the latest data
     python -m localecovid forecast     # write this week's file to forecasts/
+    python -m localecovid score        # provisional score of the newest round against all other teams (or: score 2026-12-26)
     pytest                             # run the tests
 
 ## Weekly forecasts
