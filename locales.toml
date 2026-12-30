@@ -79,3 +79,12 @@ adm_us = 0.5
 # ER visit shares: states 0.959 | 0.892, US 0.872 | 0.821 (choosing on 10 rounds only: past releases start in summer 2025)
 er_states = 0.5
 er_us = 0.5
+
+# --- 200 possible futures per place, the hub's optional "sample" format (paths.py); remove this section to stop sending them ---
+# How a miss in one week goes with a miss in another: correlations for weeks 1-2, 1-3, 1-4, 2-3, 2-4, 3-4, from our past forecasts (every
+# second week, December 2024 - December 2026; ER visits from summer 2025). They change nothing in the forecast's quantiles.
+[paths]
+adm_states = [0.49, 0.44, 0.41, 0.62, 0.56, 0.68]
+adm_us = [0.86, 0.70, 0.61, 0.91, 0.82, 0.96]
+er_states = [0.65, 0.58, 0.54, 0.77, 0.71, 0.83]
+er_us = [0.88, 0.75, 0.60, 0.93, 0.76, 0.92]

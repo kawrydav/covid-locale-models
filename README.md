@@ -34,6 +34,14 @@ It grew out of the flu models in [flusight-locale-models](https://github.com/kaw
 
 Unlike the flu model there is no time of year and no weather: COVID waves do not keep to a season, and weather did not help.
 
+## Sample paths
+
+Along with the ranges, the hub gets 200 possible futures for each place and target (`paths.py`, settings under `[paths]`). Each week's 200 values are read off that week's
+range, so they hold the same forecast. How the weeks go together was learned from where the real numbers fell in our past forecasts' ranges: six
+correlations each for the states and the US (a Gaussian copula). The paths are added when the forecast is sent and not saved here; the same
+forecast always gives the same paths. `python -m localecovid score` also compares them with other teams' paths: the whole path (energy score), the
+total, the highest week, and the differences between weeks (variogram score).
+
 ## No ready-made forecasting models
 
 We decided on December 29, 2026 not to use pretrained, general-purpose forecasting models such as Amazon's Chronos. Anyone can run those as they
